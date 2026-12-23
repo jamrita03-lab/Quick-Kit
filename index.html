@@ -1,0 +1,1428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>StudyMate — All-in-One Student Companion</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 8px 30px rgba(15, 23, 42, 0.06)',
+            nav: '0 -4px 24px rgba(15, 23, 42, 0.08)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    /* Smooth tab panel fade-in */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .tab-animate {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Subtle pulse for active timer */
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.015); }
+    }
+    .timer-pulse {
+      animation: softPulse 2.4s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* SVG Circular Progress Ring transition */
+    .progress-ring-circle {
+      transition: stroke-dashoffset 0.5s linear, stroke 0.3s ease;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-100 via-purple-50 to-sky-100 min-h-screen text-slate-800 antialiased">
+
+  <!-- App Shell: Centered mobile/tablet container on desktop, full-width on mobile -->
+  <div class="max-w-lg mx-auto min-h-screen bg-slate-50/95 sm:shadow-2xl sm:border-x sm:border-white/70 relative flex flex-col">
+
+    <!-- Top App Header -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-slate-200/70 px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-500 to-fuchsia-500 flex items-center justify-center text-white shadow-md shadow-indigo-200">
+          <i data-lucide="graduation-cap" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-tight">StudyMate</h1>
+          <p id="header-date" class="text-[11px] font-medium text-slate-500 leading-tight"></p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200/80 flex items-center gap-1 text-xs font-bold text-amber-600 shadow-sm">
+          <span>🔥</span>
+          <span id="header-streak">0</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content Area -->
+    <main class="flex-1 px-4 pt-4 pb-24 overflow-y-auto space-y-4">
+
+      <!-- ==================== TAB 1: HOME (DASHBOARD) ==================== -->
+      <section id="tab-home" class="tab-panel space-y-4">
+        <!-- Exam Countdown Card -->
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-600 via-violet-600 to-fuchsia-600 text-white p-5 shadow-lg shadow-indigo-200/70">
+          <div class="absolute -top-10 -right-10 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none"></div>
+          <div class="absolute -bottom-10 -left-10 w-32 h-32 bg-fuchsia-300/20 rounded-full blur-2xl pointer-events-none"></div>
+
+          <div class="relative flex items-start justify-between gap-3 mb-4">
+            <div>
+              <span class="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider bg-white/20 backdrop-blur-sm px-2.5 py-0.5 rounded-full mb-1.5">
+                <i data-lucide="target" class="w-3 h-3"></i> Target Exam
+              </span>
+              <h2 id="exam-name-display" class="text-xl font-extrabold tracking-tight leading-snug">Final Board Exams</h2>
+            </div>
+            <button id="edit-exam-btn" class="p-2.5 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 transition text-white shrink-0" aria-label="Edit Exam">
+              <i data-lucide="pencil" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Live Countdown Grid -->
+          <div class="relative grid grid-cols-4 gap-2 text-center">
+            <div class="bg-white/15 backdrop-blur-md rounded-2xl py-2.5 px-1 border border-white/15">
+              <div id="cd-days" class="text-2xl font-extrabold tabular-nums leading-none">00</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-indigo-100 mt-1">Days</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-md rounded-2xl py-2.5 px-1 border border-white/15">
+              <div id="cd-hours" class="text-2xl font-extrabold tabular-nums leading-none">00</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-indigo-100 mt-1">Hours</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-md rounded-2xl py-2.5 px-1 border border-white/15">
+              <div id="cd-minutes" class="text-2xl font-extrabold tabular-nums leading-none">00</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-indigo-100 mt-1">Mins</div>
+            </div>
+            <div class="bg-white/15 backdrop-blur-md rounded-2xl py-2.5 px-1 border border-white/15">
+              <div id="cd-seconds" class="text-2xl font-extrabold tabular-nums leading-none">00</div>
+              <div class="text-[10px] font-semibold uppercase tracking-wide text-indigo-100 mt-1">Secs</div>
+            </div>
+          </div>
+          <p id="exam-date-subtitle" class="relative text-xs text-indigo-100/90 mt-3 flex items-center gap-1.5 font-medium">
+            <i data-lucide="calendar-clock" class="w-3.5 h-3.5"></i>
+            <span></span>
+          </p>
+        </div>
+
+        <!-- Study Streak & Badges Card -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center text-2xl shadow-md shadow-orange-200">
+                🔥
+              </div>
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Study Streak</h3>
+                <p id="streak-status-text" class="text-xs text-slate-500 font-medium">Complete a task today to keep it burning!</p>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-2xl font-extrabold text-orange-500 leading-none"><span id="streak-count">0</span></div>
+              <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mt-1">Days</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 mb-4">
+            <div class="rounded-2xl bg-emerald-50/80 border border-emerald-100 px-3 py-2.5 flex items-center justify-between">
+              <span class="text-xs font-semibold text-emerald-700">Tasks Done</span>
+              <span id="stat-tasks-done" class="text-sm font-extrabold text-emerald-800">0</span>
+            </div>
+            <div class="rounded-2xl bg-sky-50/80 border border-sky-100 px-3 py-2.5 flex items-center justify-between">
+              <span class="text-xs font-semibold text-sky-700">Focus Sessions</span>
+              <span id="stat-focus-sessions" class="text-sm font-extrabold text-sky-800">0</span>
+            </div>
+          </div>
+
+          <!-- Unlockable Achievement Badges -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-700">Achievement Badges</span>
+              <span id="badges-unlocked-count" class="text-[11px] font-semibold text-indigo-600">0/5 unlocked</span>
+            </div>
+            <div id="badges-container" class="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Daily Motivation, Purpose & Aaj Ki Nayi Seekh -->
+        <div class="rounded-3xl bg-gradient-to-br from-emerald-500 via-teal-500 to-cyan-500 text-white p-5 shadow-lg shadow-teal-200/70 relative overflow-hidden">
+          <div class="absolute -bottom-8 -right-8 w-32 h-32 bg-white/15 rounded-full blur-xl pointer-events-none"></div>
+          <div class="relative">
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider bg-white/20 px-2.5 py-1 rounded-full">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Daily Spark
+              </span>
+              <button id="next-motivation-btn" class="inline-flex items-center gap-1 text-xs font-bold bg-white text-teal-700 hover:bg-teal-50 active:scale-95 transition px-3 py-1.5 rounded-full shadow-sm">
+                Next <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <blockquote id="mot-quote" class="text-[15px] font-bold leading-relaxed mb-3"></blockquote>
+
+            <div class="space-y-2.5">
+              <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-teal-100 mb-0.5 flex items-center gap-1">
+                  <i data-lucide="compass" class="w-3 h-3"></i> Study Purpose
+                </div>
+                <p id="mot-purpose" class="text-xs font-medium leading-relaxed text-white/95"></p>
+              </div>
+              <div class="bg-white/15 backdrop-blur-sm rounded-2xl p-3 border border-white/15">
+                <div class="text-[10px] font-bold uppercase tracking-wider text-amber-200 mb-0.5 flex items-center gap-1">
+                  <i data-lucide="lightbulb" class="w-3 h-3"></i> Aaj Ki Nayi Seekh
+                </div>
+                <p id="mot-seekh" class="text-xs font-medium leading-relaxed text-white/95"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recommended Study Essentials Section -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center justify-between mb-3.5">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-1.5">
+                <i data-lucide="shopping-bag" class="w-4 h-4 text-amber-500"></i>
+                Recommended Study Essentials
+              </h3>
+              <p class="text-xs text-slate-500 font-medium">Handpicked gear to boost your exam prep</p>
+            </div>
+            <span class="px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200/80 text-[10px] font-bold text-amber-700">
+              Top Picks
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3">
+            <!-- Card 1: Class 10 Sample Papers -->
+            <div class="rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-violet-50/70 border border-indigo-100/90 p-3.5 flex items-center gap-3.5 shadow-sm hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center shrink-0 shadow-md shadow-indigo-200/70">
+                <i data-lucide="book-open" class="w-6 h-6"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">Class 10 Sample Papers</h4>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug mb-2">Latest board-pattern question banks with step-by-step solutions for confident practice.</p>
+                <!-- Paste your Amazon link here -->
+                <a href="https://www.amazon.in/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 active:scale-95 text-white text-xs font-bold shadow-sm shadow-orange-200 transition">
+                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                  Buy on Amazon
+                  <i data-lucide="external-link" class="w-3 h-3 opacity-90"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- Card 2: Study Table Lamp -->
+            <div class="rounded-2xl bg-gradient-to-br from-amber-50/80 via-white to-orange-50/70 border border-amber-100/90 p-3.5 flex items-center gap-3.5 shadow-sm hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-amber-200/70">
+                <i data-lucide="lamp-desk" class="w-6 h-6"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">Study Table Lamp</h4>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug mb-2">Eye-care LED desk lamp with adjustable brightness for late-night focused study sessions.</p>
+                <!-- Paste your Amazon link here -->
+                <a href="https://amzn.in/d/0dFNSNTc" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 active:scale-95 text-white text-xs font-bold shadow-sm shadow-orange-200 transition">
+                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                  Buy on Amazon
+                  <i data-lucide="external-link" class="w-3 h-3 opacity-90"></i>
+                </a>
+              </div>
+            </div>
+
+            <!-- Card 3: Exam Stationery Kit -->
+            <div class="rounded-2xl bg-gradient-to-br from-emerald-50/80 via-white to-teal-50/70 border border-emerald-100/90 p-3.5 flex items-center gap-3.5 shadow-sm hover:shadow-md transition">
+              <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shrink-0 shadow-md shadow-emerald-200/70">
+                <i data-lucide="pen-tool" class="w-6 h-6"></i>
+              </div>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 mb-0.5">
+                  <h4 class="text-sm font-extrabold text-slate-900 truncate">Exam Stationery Kit</h4>
+                </div>
+                <p class="text-[11px] text-slate-600 leading-snug mb-2">Complete kit with smooth gel pens, highlighters, geometry tools, and transparent pouch.</p>
+                <!-- Paste your Amazon link here -->
+                <a href="https://www.amazon.in/" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-500 hover:to-orange-600 active:scale-95 text-white text-xs font-bold shadow-sm shadow-orange-200 transition">
+                  <i data-lucide="shopping-cart" class="w-3.5 h-3.5"></i>
+                  Buy on Amazon
+                  <i data-lucide="external-link" class="w-3 h-3 opacity-90"></i>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: FOCUS & NOTES ==================== -->
+      <section id="tab-focus" class="tab-panel hidden space-y-4">
+        <!-- Pomodoro Focus Timer Card -->
+        <div id="pomodoro-card" class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100 transition-colors duration-300">
+          <div class="flex items-center justify-between mb-4">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Pomodoro Timer</h2>
+              <p id="pomo-mode-label" class="text-xs font-medium text-indigo-600">Deep Focus Session</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-slate-100 text-xs font-bold text-slate-600">
+              <span id="pomo-sessions-display">0</span> done
+            </span>
+          </div>
+
+          <!-- Mode Toggle Pills -->
+          <div class="grid grid-cols-2 gap-1.5 bg-slate-100 p-1 rounded-2xl mb-5">
+            <button id="mode-study-btn" class="py-2 rounded-xl text-xs font-bold transition-all bg-white text-indigo-600 shadow-sm">
+              🎯 Study (25m)
+            </button>
+            <button id="mode-break-btn" class="py-2 rounded-xl text-xs font-bold transition-all text-slate-500 hover:text-slate-700">
+              ☕ Break (5m)
+            </button>
+          </div>
+
+          <!-- Circular Timer Visual -->
+          <div class="flex justify-center mb-5">
+            <div id="timer-ring-wrap" class="relative w-48 h-48 flex items-center justify-center">
+              <svg class="w-48 h-48" viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="80" fill="none" stroke="#e2e8f0" stroke-width="10" />
+                <circle id="timer-progress-circle" class="progress-ring-circle" cx="90" cy="90" r="80" fill="none" stroke="#6366f1" stroke-width="10" stroke-linecap="round" stroke-dasharray="502.65" stroke-dashoffset="0" />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="timer-display" class="text-4xl font-extrabold tabular-nums tracking-tight text-slate-900">25:00</span>
+                <span id="timer-state-badge" class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mt-1">Ready</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Controls -->
+          <div class="flex items-center justify-center gap-3">
+            <button id="pomo-start-btn" class="flex-1 max-w-[140px] py-3 px-4 rounded-2xl bg-gradient-to-r from-indigo-500 to-violet-600 text-white font-bold text-sm shadow-md shadow-indigo-200 hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-4 h-4"></i> Start
+            </button>
+            <button id="pomo-pause-btn" class="hidden flex-1 max-w-[140px] py-3 px-4 rounded-2xl bg-amber-500 text-white font-bold text-sm shadow-md shadow-amber-200 hover:opacity-95 active:scale-95 transition flex items-center justify-center gap-2">
+              <i data-lucide="pause" class="w-4 h-4"></i> Pause
+            </button>
+            <button id="pomo-reset-btn" class="py-3 px-4 rounded-2xl bg-slate-100 text-slate-700 font-bold text-sm hover:bg-slate-200 active:scale-95 transition flex items-center justify-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i> Reset
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Formula & Revision Book -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Formula & Revision Book</h2>
+              <p class="text-xs text-slate-500">Save key formulas & crisp notes</p>
+            </div>
+            <button id="toggle-note-form-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-violet-50 text-violet-700 text-xs font-bold hover:bg-violet-100 active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Add
+            </button>
+          </div>
+
+          <!-- Add Note Form (Collapsible) -->
+          <form id="note-form" class="hidden mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <input id="note-title" type="text" placeholder="Title (e.g., Quadratic Formula)" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400" />
+            <select id="note-subject" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400">
+              <option value="Math">Math</option>
+              <option value="Physics">Physics</option>
+              <option value="Chemistry">Chemistry</option>
+              <option value="Biology">Biology</option>
+              <option value="English">English</option>
+              <option value="General">General</option>
+            </select>
+            <textarea id="note-content" rows="3" placeholder="Write formula or quick revision points..." required class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-violet-400 resize-none"></textarea>
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 active:scale-95 transition">Save Note</button>
+              <button type="button" id="cancel-note-btn" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300 transition">Cancel</button>
+            </div>
+          </form>
+
+          <!-- Subject Filter Pills -->
+          <div id="note-filters" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+            <!-- Populated by JS -->
+          </div>
+
+          <!-- Notes List -->
+          <div id="notes-list" class="space-y-2.5">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: PLANNER & TASKS ==================== -->
+      <section id="tab-planner" class="tab-panel hidden space-y-4">
+        <!-- Daily To-Do List Card -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Daily To-Do List</h2>
+              <p class="text-xs text-slate-500">Complete tasks to build your streak</p>
+            </div>
+            <span id="todo-count-badge" class="px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-bold">0/0</span>
+          </div>
+
+          <!-- Dynamic Progress Bar -->
+          <div class="mb-4">
+            <div class="flex items-center justify-between text-[11px] font-bold mb-1">
+              <span class="text-slate-500">Daily Progress</span>
+              <span id="todo-percent-label" class="text-indigo-600">0%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div id="todo-progress-bar" class="h-full bg-gradient-to-r from-indigo-500 via-violet-500 to-fuchsia-500 rounded-full transition-all duration-500" style="width: 0%;"></div>
+            </div>
+          </div>
+
+          <!-- Add Task Form -->
+          <form id="todo-form" class="flex gap-2 mb-4">
+            <input id="todo-input" type="text" placeholder="Add a study task..." required class="flex-1 px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <button type="submit" class="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white font-bold text-sm hover:bg-indigo-700 active:scale-95 transition shrink-0">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+            </button>
+          </form>
+
+          <!-- Task List -->
+          <div id="todo-list" class="space-y-2">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Daily Planner (Time-Table) Card -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Daily Time-Table</h2>
+              <p class="text-xs text-slate-500">Plan your study blocks</p>
+            </div>
+            <button id="toggle-slot-form-btn" class="inline-flex items-center gap-1 px-3 py-2 rounded-xl bg-sky-50 text-sky-700 text-xs font-bold hover:bg-sky-100 active:scale-95 transition">
+              <i data-lucide="plus" class="w-4 h-4"></i> Slot
+            </button>
+          </div>
+
+          <!-- Add Slot Form -->
+          <form id="slot-form" class="hidden mb-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+            <input id="slot-time" type="text" placeholder="Time (e.g., 6:00 AM - 7:30 AM)" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input id="slot-subject" type="text" placeholder="Subject (e.g., Physics)" required class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <input id="slot-topic" type="text" placeholder="Topic (optional, e.g., Electrostatics)" class="w-full px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-sky-400" />
+            <div class="flex gap-2">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 active:scale-95 transition">Add Slot</button>
+              <button type="button" id="cancel-slot-btn" class="px-4 py-2.5 rounded-xl bg-slate-200 text-slate-700 text-xs font-bold hover:bg-slate-300 transition">Cancel</button>
+            </div>
+          </form>
+
+          <!-- Timeline List -->
+          <div id="slots-list" class="space-y-3">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: SMART TOOLS ==================== -->
+      <section id="tab-tools" class="tab-panel hidden space-y-4">
+        <!-- AI Prompt Generator -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-fuchsia-500 to-pink-500 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="wand-2" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">AI Prompt Generator</h2>
+              <p class="text-xs text-slate-500">Craft powerful study prompts in 1 click</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Category</label>
+              <select id="prompt-category" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-fuchsia-400">
+                <option value="Study Notes">📝 Study Notes</option>
+                <option value="Exam Revision">🎯 Exam Revision</option>
+                <option value="Essay Writing">✍️ Essay Writing</option>
+                <option value="Math/Science Help">🧪 Math/Science Help</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Topic / Chapter</label>
+              <input id="prompt-topic" type="text" placeholder="e.g., Photosynthesis, Newton's Laws..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-fuchsia-400" />
+            </div>
+            <button id="generate-prompt-btn" class="w-full py-3 rounded-2xl bg-gradient-to-r from-fuchsia-600 to-pink-500 text-white font-bold text-sm shadow-md shadow-pink-200 hover:opacity-95 active:scale-95 transition">
+              Generate Prompt
+            </button>
+          </div>
+
+          <!-- Output Area -->
+          <div id="prompt-output-wrap" class="hidden mt-4 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-600">Ready-to-Use Prompt</span>
+              <button id="copy-prompt-btn" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-100 active:scale-95 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy
+              </button>
+            </div>
+            <p id="prompt-output-text" class="text-xs leading-relaxed text-slate-700 whitespace-pre-line"></p>
+          </div>
+        </div>
+
+        <!-- Marks & Percentage Calculator -->
+        <div class="rounded-3xl bg-white p-5 shadow-soft border border-slate-100">
+          <div class="flex items-center gap-2.5 mb-3">
+            <div class="w-9 h-9 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white flex items-center justify-center shadow-sm">
+              <i data-lucide="calculator" class="w-4 h-4"></i>
+            </div>
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Marks & Percentage</h2>
+              <p class="text-xs text-slate-500">Instant grade & score feedback</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3 mb-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Obtained Marks</label>
+              <input id="marks-obtained" type="number" min="0" step="0.5" placeholder="e.g., 450" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-600 mb-1">Total Marks</label>
+              <input id="marks-total" type="number" min="1" step="1" placeholder="e.g., 500" class="w-full px-3 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-400" />
+            </div>
+          </div>
+
+          <p id="marks-error" class="hidden text-xs font-semibold text-rose-500 mb-2"></p>
+
+          <!-- Result Card -->
+          <div id="marks-result" class="hidden rounded-2xl bg-gradient-to-br from-emerald-50 to-teal-50 border border-emerald-200/70 p-4 text-center">
+            <div class="flex items-center justify-center gap-4 mb-2">
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-emerald-700">Percentage</div>
+                <div id="res-percentage" class="text-3xl font-extrabold text-emerald-900 tabular-nums">0.00%</div>
+              </div>
+              <div class="h-10 w-px bg-emerald-200"></div>
+              <div>
+                <div class="text-[11px] font-bold uppercase tracking-wider text-teal-700">Grade</div>
+                <div id="res-grade" class="text-3xl font-extrabold text-teal-800">-</div>
+              </div>
+            </div>
+            <p id="res-message" class="text-xs font-semibold text-emerald-800"></p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar -->
+    <nav class="fixed bottom-0 left-0 right-0 z-40">
+      <div class="max-w-lg mx-auto bg-white/95 backdrop-blur-lg border-t border-slate-200/80 shadow-nav px-2 py-2 grid grid-cols-4 gap-1">
+        <button data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition text-indigo-600 bg-indigo-50">
+          <i data-lucide="home" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-1">Home</span>
+        </button>
+        <button data-tab="focus" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+          <i data-lucide="timer" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-1">Focus</span>
+        </button>
+        <button data-tab="planner" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+          <i data-lucide="check-square" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-1">Planner</span>
+        </button>
+        <button data-tab="tools" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-2xl transition text-slate-400 hover:text-slate-600">
+          <i data-lucide="sparkles" class="w-5 h-5"></i>
+          <span class="text-[10px] font-bold mt-1">Tools</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Edit Exam Modal -->
+    <div id="exam-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-sm bg-white rounded-3xl p-5 shadow-2xl border border-slate-100 tab-animate">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-extrabold text-slate-900">Edit Target Exam</h3>
+          <button id="close-exam-modal" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+        <form id="exam-form" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Exam Name</label>
+            <input id="exam-name-input" type="text" required placeholder="e.g., Final Board Exams" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-1">Target Date & Time</label>
+            <input id="exam-date-input" type="datetime-local" required class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+          </div>
+          <div class="flex gap-2 pt-1">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 active:scale-95 transition">Save</button>
+            <button type="button" id="cancel-exam-modal" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 text-sm font-bold hover:bg-slate-200 transition">Cancel</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Custom Toast Message -->
+    <div id="toast" class="pointer-events-none fixed top-16 left-1/2 -translate-x-1/2 z-50 opacity-0 transition-opacity duration-300">
+      <div id="toast-text" class="px-4 py-2 rounded-full bg-slate-900/90 text-white text-xs font-bold shadow-lg backdrop-blur-sm"></div>
+    </div>
+
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (() => {
+      'use strict';
+
+      const STORAGE_KEY = 'student_companion_state_v1';
+
+      // Default future target date: 60 days from now at 9:00 AM
+      function getDefaultExamDate() {
+        const d = new Date();
+        d.setDate(d.getDate() + 60);
+        d.setHours(9, 0, 0, 0);
+        return toLocalDatetimeInput(d);
+      }
+
+      function toLocalDatetimeInput(dateObj) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return `${dateObj.getFullYear()}-${pad(dateObj.getMonth() + 1)}-${pad(dateObj.getDate())}T${pad(dateObj.getHours())}:${pad(dateObj.getMinutes())}`;
+      }
+
+      function getTodayKey() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      function getYesterdayKey() {
+        const d = new Date();
+        d.setDate(d.getDate() - 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+      // Curated list of 12 Daily Motivation, Purpose & Aaj Ki Nayi Seekh (Hinglish) entries
+      const MOTIVATION_LIST = [
+        {
+          quote: "Small daily improvements over time lead to stunning results.",
+          purpose: "Build consistency so exam pressure never controls your confidence.",
+          seekh: "Roz sirf 2 ghante pure focus ke saath padhna, 8 ghante distracted padhne se kahin zyada powerful hota hai."
+        },
+        {
+          quote: "Your future self is watching you right now through memories.",
+          purpose: "Give your future self a reason to smile on result day.",
+          seekh: "Jab mann na kare, bas 5-minute rule lagao — shuru kar doge toh momentum khud ban jayega."
+        },
+        {
+          quote: "Don't wish it were easier; wish you were better.",
+          purpose: "Master tough chapters today so they become your scoring strengths.",
+          seekh: "Mushkil topic se bhaagne ke bajay usse chhote-chhote parts mein tod kar samjho."
+        },
+        {
+          quote: "Discipline is choosing between what you want now and what you want most.",
+          purpose: "Protect your study hours from endless scrolling.",
+          seekh: "Phone ko silent karke dusre kamre mein rakhna sabse bada productivity hack hai."
+        },
+        {
+          quote: "Success is the sum of small efforts, repeated day in and day out.",
+          purpose: "Show up every day, even when progress feels slow.",
+          seekh: "Perfection ka wait mat karo — aaj jo bhi samajh aaye, uska short revision note bana lo."
+        },
+        {
+          quote: "Doubt kills more dreams than failure ever will.",
+          purpose: "Believe in your preparation and attempt every question bravely.",
+          seekh: "Galti karna normal hai, par galti se seekh kar aage badhna hi asli topper ki pehchaan hai."
+        },
+        {
+          quote: "Focus on being productive instead of busy.",
+          purpose: "Study smart with active recall and self-testing.",
+          seekh: "Sirf highlight karne se yaad nahi hota; kitab band karke khud ko samjhane ki koshish karo."
+        },
+        {
+          quote: "A river cuts through rock not because of its power, but because of its persistence.",
+          purpose: "Keep revising formulas until they become second nature.",
+          seekh: "Sone se pehle 10 minute ka quick revision memory ko long-term banata hai."
+        },
+        {
+          quote: "Dream big, start small, act now.",
+          purpose: "Turn big syllabus goals into simple daily checkboxes.",
+          seekh: "Kal par kaam taalne ki aadat (procrastination) tabhi tootegi jab aaj ka sabse chhota task pehle niptaoge."
+        },
+        {
+          quote: "Rest is part of the process, not a reward for burning out.",
+          purpose: "Balance deep study sessions with refreshing 5-minute breaks.",
+          seekh: "7-8 ghante ki neend aur paani peena dimag ko sharp rakhne ke liye utna hi zaroori hai jitni padhai."
+        },
+        {
+          quote: "Compare yourself only to who you were yesterday.",
+          purpose: "Celebrate every 1% improvement in your mock scores.",
+          seekh: "Dusron ki speed dekh kar panic mat karo; apni pace par steady raho."
+        },
+        {
+          quote: "The secret of getting ahead is getting started.",
+          purpose: "Take the first step right now—even a tiny one counts.",
+          seekh: "Ek clear timetable aapke aadhe stress ko khatam kar deta hai."
+        }
+      ];
+
+      // Default State
+      const defaultState = {
+        examName: 'Final Board Exams',
+        examDate: getDefaultExamDate(),
+        streak: 0,
+        lastStreakDate: null,
+        totalCompletedTasks: 0,
+        focusSessions: 0,
+        motivationIndex: 0,
+        notes: [
+          {
+            id: 'n1',
+            title: 'Quadratic Formula',
+            subject: 'Math',
+            content: 'x = (-b ± √(b² - 4ac)) / 2a'
+          },
+          {
+            id: 'n2',
+            title: "Newton's Second Law",
+            subject: 'Physics',
+            content: 'F = m × a (Force = Mass × Acceleration)'
+          }
+        ],
+        todos: [
+          { id: 't1', text: 'Revise key formulas for 15 mins', done: false },
+          { id: 't2', text: 'Complete 1 Pomodoro focus session', done: false }
+        ],
+        slots: [
+          { id: 's1', time: '6:00 AM - 7:30 AM', subject: 'Math', topic: 'Practice quadratic equations' },
+          { id: 's2', time: '5:00 PM - 6:00 PM', subject: 'Physics', topic: 'Laws of Motion revision' }
+        ]
+      };
+
+      // Load / Save State
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(defaultState);
+          const parsed = JSON.parse(raw);
+          return { ...structuredClone(defaultState), ...parsed };
+        } catch (err) {
+          return structuredClone(defaultState);
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // ignore storage quota errors gracefully
+        }
+      }
+
+      let state = loadState();
+      let activeNoteFilter = 'All';
+
+      // Toast helper
+      let toastTimer = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        toast.classList.remove('opacity-0');
+        toast.classList.add('opacity-100');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('opacity-100');
+          toast.classList.add('opacity-0');
+        }, 2000);
+      }
+
+      // Header Date
+      const nowDate = new Date();
+      document.getElementById('header-date').textContent = nowDate.toLocaleDateString('en-IN', {
+        weekday: 'short',
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric'
+      });
+
+      // ==================== TAB NAVIGATION ====================
+      const navBtns = document.querySelectorAll('.nav-btn');
+      const tabPanels = document.querySelectorAll('.tab-panel');
+
+      function switchTab(tabName) {
+        tabPanels.forEach((panel) => {
+          if (panel.id === `tab-${tabName}`) {
+            panel.classList.remove('hidden');
+            panel.classList.remove('tab-animate');
+            void panel.offsetWidth; // trigger reflow
+            panel.classList.add('tab-animate');
+          } else {
+            panel.classList.add('hidden');
+          }
+        });
+        navBtns.forEach((btn) => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.classList.toggle('text-indigo-600', isActive);
+          btn.classList.toggle('bg-indigo-50', isActive);
+          btn.classList.toggle('text-slate-400', !isActive);
+        });
+      }
+
+      navBtns.forEach((btn) => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // ==================== TAB 1: HOME ====================
+      function updateCountdown() {
+        const target = new Date(state.examDate).getTime();
+        const now = Date.now();
+        const diff = target - now;
+
+        document.getElementById('exam-name-display').textContent = state.examName;
+        const formatted = new Date(state.examDate).toLocaleString('en-IN', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit'
+        });
+        document.querySelector('#exam-date-subtitle span').textContent = isNaN(target) ? 'Set a target date' : formatted;
+
+        if (isNaN(target) || diff <= 0) {
+          document.getElementById('cd-days').textContent = '00';
+          document.getElementById('cd-hours').textContent = '00';
+          document.getElementById('cd-minutes').textContent = '00';
+          document.getElementById('cd-seconds').textContent = '00';
+          return;
+        }
+
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+
+        document.getElementById('cd-days').textContent = String(days).padStart(2, '0');
+        document.getElementById('cd-hours').textContent = String(hours).padStart(2, '0');
+        document.getElementById('cd-minutes').textContent = String(minutes).padStart(2, '0');
+        document.getElementById('cd-seconds').textContent = String(seconds).padStart(2, '0');
+      }
+
+      // Exam Modal
+      const examModal = document.getElementById('exam-modal');
+      document.getElementById('edit-exam-btn').addEventListener('click', () => {
+        document.getElementById('exam-name-input').value = state.examName;
+        document.getElementById('exam-date-input').value = state.examDate;
+        examModal.classList.remove('hidden');
+      });
+      function closeExamModal() {
+        examModal.classList.add('hidden');
+      }
+      document.getElementById('close-exam-modal').addEventListener('click', closeExamModal);
+      document.getElementById('cancel-exam-modal').addEventListener('click', closeExamModal);
+      document.getElementById('exam-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.examName = document.getElementById('exam-name-input').value.trim() || 'Final Board Exams';
+        state.examDate = document.getElementById('exam-date-input').value;
+        saveState();
+        updateCountdown();
+        closeExamModal();
+        showToast('Exam countdown updated!');
+      });
+
+      // Streak & Badges
+      function renderStreakAndBadges() {
+        document.getElementById('header-streak').textContent = state.streak;
+        document.getElementById('streak-count').textContent = state.streak;
+        document.getElementById('stat-tasks-done').textContent = state.totalCompletedTasks;
+        document.getElementById('stat-focus-sessions').textContent = state.focusSessions;
+
+        const today = getTodayKey();
+        document.getElementById('streak-status-text').textContent =
+          state.lastStreakDate === today
+            ? "Awesome! Today's streak is locked in ✅"
+            : "Complete a task today to grow your streak!";
+
+        const badges = [
+          { id: 'first', icon: '🌱', title: 'First Step', unlocked: state.totalCompletedTasks >= 1 },
+          { id: 'spark3', icon: '⚡', title: '3-Day Spark', unlocked: state.streak >= 3 },
+          { id: 'warrior7', icon: '🏆', title: '7-Day Warrior', unlocked: state.streak >= 7 },
+          { id: 'focus', icon: '🎧', title: 'Focus Pro', unlocked: state.focusSessions >= 1 },
+          { id: 'notes', icon: '📘', title: 'Note Keeper', unlocked: state.notes.length >= 3 }
+        ];
+
+        const unlockedCount = badges.filter((b) => b.unlocked).length;
+        document.getElementById('badges-unlocked-count').textContent = `${unlockedCount}/${badges.length} unlocked`;
+
+        const container = document.getElementById('badges-container');
+        container.innerHTML = badges
+          .map(
+            (b) => `
+          <div class="shrink-0 w-24 rounded-2xl p-2.5 text-center border transition ${
+            b.unlocked
+              ? 'bg-amber-50/70 border-amber-200 text-slate-800 shadow-sm'
+              : 'bg-slate-50 border-slate-200/70 text-slate-400 grayscale opacity-70'
+          }">
+            <div class="text-xl mb-1">${b.icon}</div>
+            <div class="text-[10px] font-bold leading-tight">${b.title}</div>
+          </div>`
+          )
+          .join('');
+      }
+
+      // Motivation Card
+      function renderMotivation() {
+        const item = MOTIVATION_LIST[state.motivationIndex % MOTIVATION_LIST.length];
+        document.getElementById('mot-quote').textContent = `"${item.quote}"`;
+        document.getElementById('mot-purpose').textContent = item.purpose;
+        document.getElementById('mot-seekh').textContent = item.seekh;
+      }
+
+      document.getElementById('next-motivation-btn').addEventListener('click', () => {
+        state.motivationIndex = (state.motivationIndex + 1) % MOTIVATION_LIST.length;
+        saveState();
+        renderMotivation();
+      });
+
+      // ==================== TAB 2: FOCUS & NOTES ====================
+      const STUDY_SECONDS = 25 * 60;
+      const BREAK_SECONDS = 5 * 60;
+      const CIRCLE_CIRCUMFERENCE = 2 * Math.PI * 80; // ~502.65
+
+      let pomoMode = 'study'; // 'study' | 'break'
+      let pomoRemaining = STUDY_SECONDS;
+      let pomoInterval = null;
+      let pomoRunning = false;
+
+      const timerDisplay = document.getElementById('timer-display');
+      const timerCircle = document.getElementById('timer-progress-circle');
+      const timerStateBadge = document.getElementById('timer-state-badge');
+      const timerRingWrap = document.getElementById('timer-ring-wrap');
+      const startBtn = document.getElementById('pomo-start-btn');
+      const pauseBtn = document.getElementById('pomo-pause-btn');
+      const modeStudyBtn = document.getElementById('mode-study-btn');
+      const modeBreakBtn = document.getElementById('mode-break-btn');
+      const pomoModeLabel = document.getElementById('pomo-mode-label');
+
+      function playChime() {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          const ctx = new AudioCtx();
+          const freqs = [523.25, 659.25, 783.99];
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.value = f;
+            gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + idx * 0.16 + 0.04);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.16 + 0.65);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + idx * 0.16);
+            osc.stop(ctx.currentTime + idx * 0.16 + 0.7);
+          });
+        } catch (e) {
+          // Audio blocked or unsupported
+        }
+      }
+
+      function updateTimerUI() {
+        const mins = Math.floor(pomoRemaining / 60);
+        const secs = pomoRemaining % 60;
+        timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+
+        const total = pomoMode === 'study' ? STUDY_SECONDS : BREAK_SECONDS;
+        const progress = pomoRemaining / total;
+        timerCircle.style.strokeDashoffset = String(CIRCLE_CIRCUMFERENCE * (1 - progress));
+        timerCircle.style.stroke = pomoMode === 'study' ? '#6366f1' : '#10b981';
+
+        document.getElementById('pomo-sessions-display').textContent = state.focusSessions;
+      }
+
+      function setPomoMode(mode) {
+        stopPomo();
+        pomoMode = mode;
+        pomoRemaining = mode === 'study' ? STUDY_SECONDS : BREAK_SECONDS;
+        const isStudy = mode === 'study';
+
+        modeStudyBtn.className = isStudy
+          ? 'py-2 rounded-xl text-xs font-bold transition-all bg-white text-indigo-600 shadow-sm'
+          : 'py-2 rounded-xl text-xs font-bold transition-all text-slate-500 hover:text-slate-700';
+        modeBreakBtn.className = !isStudy
+          ? 'py-2 rounded-xl text-xs font-bold transition-all bg-white text-emerald-600 shadow-sm'
+          : 'py-2 rounded-xl text-xs font-bold transition-all text-slate-500 hover:text-slate-700';
+
+        pomoModeLabel.textContent = isStudy ? 'Deep Focus Session' : 'Short Recharge Break';
+        pomoModeLabel.className = isStudy ? 'text-xs font-medium text-indigo-600' : 'text-xs font-medium text-emerald-600';
+        timerStateBadge.textContent = 'Ready';
+        updateTimerUI();
+      }
+
+      function startPomo() {
+        if (pomoRunning) return;
+        pomoRunning = true;
+        startBtn.classList.add('hidden');
+        pauseBtn.classList.remove('hidden');
+        timerRingWrap.classList.add('timer-pulse');
+        timerStateBadge.textContent = pomoMode === 'study' ? 'Focusing...' : 'Resting...';
+
+        pomoInterval = setInterval(() => {
+          pomoRemaining -= 1;
+          if (pomoRemaining <= 0) {
+            pomoRemaining = 0;
+            updateTimerUI();
+            stopPomo();
+            playChime();
+            if (pomoMode === 'study') {
+              state.focusSessions += 1;
+              saveState();
+              renderStreakAndBadges();
+              showToast('Focus session complete! Take a break ☕');
+              setPomoMode('break');
+            } else {
+              showToast('Break over! Ready to focus 🎯');
+              setPomoMode('study');
+            }
+            return;
+          }
+          updateTimerUI();
+        }, 1000);
+      }
+
+      function stopPomo() {
+        pomoRunning = false;
+        clearInterval(pomoInterval);
+        pomoInterval = null;
+        startBtn.classList.remove('hidden');
+        pauseBtn.classList.add('hidden');
+        timerRingWrap.classList.remove('timer-pulse');
+        if (pomoRemaining > 0 && timerStateBadge.textContent !== 'Ready') {
+          timerStateBadge.textContent = 'Paused';
+        }
+      }
+
+      modeStudyBtn.addEventListener('click', () => setPomoMode('study'));
+      modeBreakBtn.addEventListener('click', () => setPomoMode('break'));
+      startBtn.addEventListener('click', startPomo);
+      pauseBtn.addEventListener('click', stopPomo);
+      document.getElementById('pomo-reset-btn').addEventListener('click', () => {
+        setPomoMode(pomoMode);
+      });
+
+      // Quick Formula & Revision Book
+      const SUBJECTS = ['All', 'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'General'];
+      const SUBJECT_COLORS = {
+        Math: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        Physics: 'bg-sky-50 text-sky-700 border-sky-200',
+        Chemistry: 'bg-fuchsia-50 text-fuchsia-700 border-fuchsia-200',
+        Biology: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        English: 'bg-amber-50 text-amber-700 border-amber-200',
+        General: 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+
+      const noteForm = document.getElementById('note-form');
+      document.getElementById('toggle-note-form-btn').addEventListener('click', () => {
+        noteForm.classList.toggle('hidden');
+      });
+      document.getElementById('cancel-note-btn').addEventListener('click', () => {
+        noteForm.classList.add('hidden');
+      });
+
+      noteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const title = document.getElementById('note-title').value.trim();
+        const subject = document.getElementById('note-subject').value;
+        const content = document.getElementById('note-content').value.trim();
+        if (!title || !content) return;
+
+        state.notes.unshift({ id: 'n' + Date.now(), title, subject, content });
+        saveState();
+        noteForm.reset();
+        noteForm.classList.add('hidden');
+        renderNotes();
+        renderStreakAndBadges();
+        showToast('Note saved!');
+      });
+
+      function renderNotes() {
+        const filtersEl = document.getElementById('note-filters');
+        filtersEl.innerHTML = SUBJECTS.map(
+          (subj) => `
+          <button data-subj="${subj}" class="note-filter-btn shrink-0 px-3 py-1.5 rounded-full text-xs font-bold transition ${
+            activeNoteFilter === subj
+              ? 'bg-violet-600 text-white shadow-sm'
+              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+          }">${subj}</button>`
+        ).join('');
+
+        filtersEl.querySelectorAll('.note-filter-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeNoteFilter = btn.dataset.subj;
+            renderNotes();
+          });
+        });
+
+        const filtered =
+          activeNoteFilter === 'All'
+            ? state.notes
+            : state.notes.filter((n) => n.subject === activeNoteFilter);
+
+        const listEl = document.getElementById('notes-list');
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 font-medium">No notes in ${activeNoteFilter} yet. Tap "+ Add" to save one!</div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map(
+            (n) => `
+          <div class="rounded-2xl bg-slate-50 border border-slate-200/70 p-3.5 relative group">
+            <div class="flex items-start justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${SUBJECT_COLORS[n.subject] || SUBJECT_COLORS.General}">${n.subject}</span>
+                <h4 class="text-sm font-bold text-slate-800">${escapeHtml(n.title)}</h4>
+              </div>
+              <button data-del-note="${n.id}" class="del-note-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition shrink-0" aria-label="Delete note">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p class="text-xs text-slate-600 leading-relaxed whitespace-pre-line font-medium">${escapeHtml(n.content)}</p>
+          </div>`
+          )
+          .join('');
+
+        listEl.querySelectorAll('.del-note-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.notes = state.notes.filter((n) => n.id !== btn.dataset.delNote);
+            saveState();
+            renderNotes();
+            renderStreakAndBadges();
+          });
+        });
+        lucide.createIcons();
+      }
+
+      // ==================== TAB 3: PLANNER & TASKS ====================
+      function recordTaskCompletionForStreak() {
+        const today = getTodayKey();
+        const yesterday = getYesterdayKey();
+        if (state.lastStreakDate !== today) {
+          if (state.lastStreakDate === yesterday) {
+            state.streak += 1;
+          } else {
+            state.streak = 1;
+          }
+          state.lastStreakDate = today;
+          showToast(`🔥 Streak increased to ${state.streak} day${state.streak > 1 ? 's' : ''}!`);
+        }
+      }
+
+      document.getElementById('todo-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('todo-input');
+        const text = input.value.trim();
+        if (!text) return;
+        state.todos.push({ id: 't' + Date.now(), text, done: false });
+        input.value = '';
+        saveState();
+        renderTodos();
+      });
+
+      function renderTodos() {
+        const total = state.todos.length;
+        const doneCount = state.todos.filter((t) => t.done).length;
+        const pct = total === 0 ? 0 : Math.round((doneCount / total) * 100);
+
+        document.getElementById('todo-count-badge').textContent = `${doneCount}/${total}`;
+        document.getElementById('todo-percent-label').textContent = `${pct}%`;
+        document.getElementById('todo-progress-bar').style.width = `${pct}%`;
+
+        const listEl = document.getElementById('todo-list');
+        if (total === 0) {
+          listEl.innerHTML = `<div class="text-center py-5 text-xs text-slate-400 font-medium">No tasks yet. Add your first goal above!</div>`;
+          return;
+        }
+
+        listEl.innerHTML = state.todos
+          .map(
+            (t) => `
+          <div class="flex items-center gap-3 p-3 rounded-2xl border transition ${
+            t.done ? 'bg-emerald-50/50 border-emerald-100' : 'bg-slate-50/80 border-slate-200/70'
+          }">
+            <input type="checkbox" data-toggle-todo="${t.id}" ${t.done ? 'checked' : ''} class="toggle-todo-cb w-5 h-5 rounded-lg accent-indigo-600 cursor-pointer shrink-0" />
+            <span class="flex-1 text-sm font-medium ${t.done ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(t.text)}</span>
+            <button data-del-todo="${t.id}" class="del-todo-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition shrink-0" aria-label="Delete task">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>`
+          )
+          .join('');
+
+        listEl.querySelectorAll('.toggle-todo-cb').forEach((cb) => {
+          cb.addEventListener('change', () => {
+            const todo = state.todos.find((t) => t.id === cb.dataset.toggleTodo);
+            if (!todo) return;
+            todo.done = cb.checked;
+            if (todo.done) {
+              state.totalCompletedTasks += 1;
+              recordTaskCompletionForStreak();
+            } else if (state.totalCompletedTasks > 0) {
+              state.totalCompletedTasks -= 1;
+            }
+            saveState();
+            renderTodos();
+            renderStreakAndBadges();
+          });
+        });
+
+        listEl.querySelectorAll('.del-todo-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.todos = state.todos.filter((t) => t.id !== btn.dataset.delTodo);
+            saveState();
+            renderTodos();
+          });
+        });
+        lucide.createIcons();
+      }
+
+      // Daily Planner Time-Table
+      const slotForm = document.getElementById('slot-form');
+      document.getElementById('toggle-slot-form-btn').addEventListener('click', () => {
+        slotForm.classList.toggle('hidden');
+      });
+      document.getElementById('cancel-slot-btn').addEventListener('click', () => {
+        slotForm.classList.add('hidden');
+      });
+
+      slotForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const time = document.getElementById('slot-time').value.trim();
+        const subject = document.getElementById('slot-subject').value.trim();
+        const topic = document.getElementById('slot-topic').value.trim();
+        if (!time || !subject) return;
+
+        state.slots.push({ id: 's' + Date.now(), time, subject, topic });
+        saveState();
+        slotForm.reset();
+        slotForm.classList.add('hidden');
+        renderSlots();
+        showToast('Time slot added!');
+      });
+
+      const SLOT_ACCENTS = [
+        'border-l-indigo-500 bg-indigo-50/40',
+        'border-l-sky-500 bg-sky-50/40',
+        'border-l-emerald-500 bg-emerald-50/40',
+        'border-l-fuchsia-500 bg-fuchsia-50/40',
+        'border-l-amber-500 bg-amber-50/40'
+      ];
+
+      function renderSlots() {
+        const listEl = document.getElementById('slots-list');
+        if (state.slots.length === 0) {
+          listEl.innerHTML = `<div class="text-center py-5 text-xs text-slate-400 font-medium">No time slots planned yet. Tap "+ Slot" to build your day!</div>`;
+          return;
+        }
+        listEl.innerHTML = state.slots
+          .map(
+            (s, i) => `
+          <div class="rounded-2xl border border-slate-200/70 border-l-4 ${SLOT_ACCENTS[i % SLOT_ACCENTS.length]} p-3.5 flex items-start justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-slate-500 flex items-center gap-1 mb-0.5">
+                <i data-lucide="clock" class="w-3 h-3"></i> ${escapeHtml(s.time)}
+              </div>
+              <div class="text-sm font-extrabold text-slate-800">${escapeHtml(s.subject)}</div>
+              ${s.topic ? `<div class="text-xs text-slate-600 mt-0.5">${escapeHtml(s.topic)}</div>` : ''}
+            </div>
+            <button data-del-slot="${s.id}" class="del-slot-btn p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-50 transition shrink-0" aria-label="Delete slot">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+          </div>`
+          )
+          .join('');
+
+        listEl.querySelectorAll('.del-slot-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.slots = state.slots.filter((s) => s.id !== btn.dataset.delSlot);
+            saveState();
+            renderSlots();
+          });
+        });
+        lucide.createIcons();
+      }
+
+      // ==================== TAB 4: SMART TOOLS ====================
+      const PROMPT_TEMPLATES = {
+        'Study Notes': (topic) =>
+          `Act as an expert teacher. Create crisp, exam-ready study notes on "${topic}".\n\nInclude:\n1. Simple definition & core idea\n2. Bullet-point key concepts\n3. Important formulas/dates/terms\n4. One real-life example for easy memory\n5. A 3-bullet quick summary at the end.`,
+        'Exam Revision': (topic) =>
+          `I am preparing for my exam on "${topic}". Help me revise quickly:\n\n1. Give me the 5 most likely exam questions (with short model answers).\n2. List 3 common mistakes students make on this topic.\n3. Quiz me with 5 quick MCQs and show the answer key at the bottom.`,
+        'Essay Writing': (topic) =>
+          `Help me write a well-structured, high-scoring essay on "${topic}".\n\nProvide:\n1. A catchy hook & thesis statement for the introduction\n2. 3 strong body paragraph points with supporting examples\n3. A powerful conclusion\n4. 5 impressive vocabulary words to include.`,
+        'Math/Science Help': (topic) =>
+          `Explain "${topic}" to me step by step like a patient tutor.\n\nPlease:\n1. Break the concept down in simple language.\n2. Show the core formula or principle and explain every symbol.\n3. Solve 2 example problems (1 easy, 1 exam-level) with full steps.\n4. Give me 1 practice question to try on my own.`
+      };
+
+      document.getElementById('generate-prompt-btn').addEventListener('click', () => {
+        const category = document.getElementById('prompt-category').value;
+        const topic = document.getElementById('prompt-topic').value.trim();
+        if (!topic) {
+          showToast('Please enter a topic first!');
+          return;
+        }
+        const prompt = PROMPT_TEMPLATES[category](topic);
+        document.getElementById('prompt-output-text').textContent = prompt;
+        document.getElementById('prompt-output-wrap').classList.remove('hidden');
+      });
+
+      document.getElementById('copy-prompt-btn').addEventListener('click', () => {
+        const text = document.getElementById('prompt-output-text').textContent;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.opacity = '0';
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+          document.execCommand('copy');
+          const btn = document.getElementById('copy-prompt-btn');
+          btn.innerHTML = `<i data-lucide="check" class="w-3.5 h-3.5 text-emerald-600"></i> Copied!`;
+          lucide.createIcons();
+          showToast('Prompt copied to clipboard!');
+          setTimeout(() => {
+            btn.innerHTML = `<i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy`;
+            lucide.createIcons();
+          }, 1800);
+        } catch (err) {
+          showToast('Select and copy manually.');
+        }
+        document.body.removeChild(textarea);
+      });
+
+      // Marks & Percentage Calculator
+      const obtainedInput = document.getElementById('marks-obtained');
+      const totalInput = document.getElementById('marks-total');
+      const marksError = document.getElementById('marks-error');
+      const marksResult = document.getElementById('marks-result');
+
+      function calculateMarks() {
+        const obtained = parseFloat(obtainedInput.value);
+        const total = parseFloat(totalInput.value);
+
+        if (isNaN(obtained) || isNaN(total)) {
+          marksError.classList.add('hidden');
+          marksResult.classList.add('hidden');
+          return;
+        }
+        if (total <= 0) {
+          marksError.textContent = 'Total marks must be greater than 0.';
+          marksError.classList.remove('hidden');
+          marksResult.classList.add('hidden');
+          return;
+        }
+        if (obtained < 0 || obtained > total) {
+          marksError.textContent = 'Obtained marks must be between 0 and total marks.';
+          marksError.classList.remove('hidden');
+          marksResult.classList.add('hidden');
+          return;
+        }
+
+        marksError.classList.add('hidden');
+        const pct = (obtained / total) * 100;
+        let grade = 'F';
+        let message = "Don't give up! Review your weak spots and bounce back stronger.";
+
+        if (pct >= 90) {
+          grade = 'A+';
+          message = 'Outstanding performance! Keep shining 🌟';
+        } else if (pct >= 80) {
+          grade = 'A';
+          message = 'Excellent work! You are very close to the top tier 🔥';
+        } else if (pct >= 70) {
+          grade = 'B+';
+          message = 'Great job! A little more revision will push you to A 🎉';
+        } else if (pct >= 60) {
+          grade = 'B';
+          message = 'Good effort! Stay consistent and aim higher 💪';
+        } else if (pct >= 50) {
+          grade = 'C';
+          message = 'Solid start! Practice key chapters daily to boost your score.';
+        } else if (pct >= 35) {
+          grade = 'D';
+          message = 'You passed! Focus on high-weightage topics next time.';
+        }
+
+        document.getElementById('res-percentage').textContent = `${pct.toFixed(2)}%`;
+        document.getElementById('res-grade').textContent = grade;
+        document.getElementById('res-message').textContent = message;
+        marksResult.classList.remove('hidden');
+      }
+
+      obtainedInput.addEventListener('input', calculateMarks);
+      totalInput.addEventListener('input', calculateMarks);
+
+      // HTML Escape Helper
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#039;');
+      }
+
+      // ==================== INITIALIZE APP ====================
+      lucide.createIcons();
+      updateCountdown();
+      setInterval(updateCountdown, 1000);
+      renderStreakAndBadges();
+      renderMotivation();
+      updateTimerUI();
+      renderNotes();
+      renderTodos();
+      renderSlots();
+    })();
+  </script>
+</body>
+</html>
